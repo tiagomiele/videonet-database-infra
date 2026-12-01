@@ -15,7 +15,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Validate GitHub Actions workflows
         run: |
@@ -35,7 +35,12 @@ jobs:
           fi
           for arquivo in "${arquivos[@]}"; do
             echo "Validando $arquivo"
-            docker compose -f "$arquivo" config --quiet
+            exemplo="$(dirname "$arquivo")/.env.example"
+            if [ -f "$exemplo" ]; then
+              docker compose -f "$arquivo" --env-file "$exemplo" config --quiet
+            else
+              docker compose -f "$arquivo" config --quiet
+            fi
           done
 
       - name: Validate PowerShell scripts
@@ -47,6 +52,32 @@ jobs:
           $resultado = $scripts | ForEach-Object { Invoke-ScriptAnalyzer -Path $_.FullName -Severity Error }
           if ($resultado) { $resultado | Format-Table -AutoSize; exit 1 }
 
+  compose-smoke:
+    name: Compose smoke test
+    needs: repository-validation
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Subir infraestrutura
+        shell: pwsh
+        run: ./scripts/subir.ps1
+
+      - name: Verificar infraestrutura
+        shell: pwsh
+        run: ./scripts/verificar.ps1
+
+      - name: Logs dos containers
+        if: failure()
+        run: docker compose -f compose/docker-compose.yml --env-file compose/.env logs --no-color --tail 200
+
+      - name: Derrubar infraestrutura
+        if: always()
+        shell: pwsh
+        run: ./scripts/derrubar.ps1 -Limpar
+
   security:
     name: Security scan
     needs: repository-validation
@@ -55,12 +86,12 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
       - name: Trivy config scan
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
         with:
           scan-type: config
           scan-ref: .
@@ -72,7 +103,7 @@ jobs:
       - name: Upload SARIF
         if: always()
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3.39.5
         with:
           sarif_file: trivy-config.sarif
           category: trivy-config

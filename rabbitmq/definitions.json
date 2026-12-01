@@ -1,0 +1,136 @@
+{
+  "exchanges": [
+    {
+      "name": "videonet.dlx",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "videonet.comandos",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "videonet.eventos",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "videonet.notificacoes",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "video.processar",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "videonet.dlx",
+        "x-dead-letter-routing-key": "video.processar.dlq"
+      }
+    },
+    {
+      "name": "video.processar.dlq",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "video.eventos",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "videonet.dlx",
+        "x-dead-letter-routing-key": "video.eventos.dlq"
+      }
+    },
+    {
+      "name": "video.eventos.dlq",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    },
+    {
+      "name": "video.notificacao",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "videonet.dlx",
+        "x-dead-letter-routing-key": "video.notificacao.dlq"
+      }
+    },
+    {
+      "name": "video.notificacao.dlq",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "videonet.comandos",
+      "destination": "video.processar",
+      "destination_type": "queue",
+      "routing_key": "video.processar",
+      "arguments": {}
+    },
+    {
+      "source": "videonet.dlx",
+      "destination": "video.processar.dlq",
+      "destination_type": "queue",
+      "routing_key": "video.processar.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "videonet.eventos",
+      "destination": "video.eventos",
+      "destination_type": "queue",
+      "routing_key": "video.eventos",
+      "arguments": {}
+    },
+    {
+      "source": "videonet.dlx",
+      "destination": "video.eventos.dlq",
+      "destination_type": "queue",
+      "routing_key": "video.eventos.dlq",
+      "arguments": {}
+    },
+    {
+      "source": "videonet.notificacoes",
+      "destination": "video.notificacao",
+      "destination_type": "queue",
+      "routing_key": "video.notificacao",
+      "arguments": {}
+    },
+    {
+      "source": "videonet.dlx",
+      "destination": "video.notificacao.dlq",
+      "destination_type": "queue",
+      "routing_key": "video.notificacao.dlq",
+      "arguments": {}
+    }
+  ]
+}
