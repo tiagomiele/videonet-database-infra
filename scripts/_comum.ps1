@@ -39,11 +39,11 @@ function Read-ArquivoEnv {
         if ($valor -match '^(["''])(.*)\1(\s+#.*)?$') {
             $valor = $Matches[2]
         } else {
-            $valor = ($valor -replace '\s+#.*$', '')
+            $valor = ($valor -replace ' +#.*$', '').TrimEnd()
         }
         # Como no Compose, variáveis do ambiente têm prioridade sobre o .env.
         $doAmbiente = [Environment]::GetEnvironmentVariable($chave)
-        if ($null -ne $doAmbiente) { $valor = $doAmbiente }
+        if (-not [string]::IsNullOrEmpty($doAmbiente)) { $valor = $doAmbiente }
         $valores[$chave] = $valor
     }
     return $valores
