@@ -34,11 +34,17 @@ function Read-ArquivoEnv {
         $texto = $linha.Trim()
         if ($texto -eq '' -or $texto.StartsWith('#') -or -not $texto.Contains('=')) { continue }
         $partes = $texto.Split('=', 2)
+        $chave = $partes[0].Trim()
         $valor = $partes[1].Trim()
-        if ($valor.Length -ge 2 -and ($valor[0] -eq '"' -or $valor[0] -eq "'") -and $valor[-1] -eq $valor[0]) {
-            $valor = $valor.Substring(1, $valor.Length - 2)
+        if ($valor -match '^(["''])(.*)\1(\s+#.*)?$') {
+            $valor = $Matches[2]
+        } else {
+            $valor = ($valor -replace '\s+#.*$', '')
         }
-        $valores[$partes[0].Trim()] = $valor
+        # Como no Compose, variáveis do ambiente têm prioridade sobre o .env.
+        $doAmbiente = [Environment]::GetEnvironmentVariable($chave)
+        if ($null -ne $doAmbiente) { $valor = $doAmbiente }
+        $valores[$chave] = $valor
     }
     return $valores
 }
