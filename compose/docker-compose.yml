@@ -82,7 +82,8 @@ services:
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
-        curl -fsS --retry 10 --retry-delay 3 --retry-all-errors -u "$$RABBITMQ_USER:$$RABBITMQ_PASSWORD" -H "Content-Type: application/json" -X POST --data-binary @/videonet/definitions.json "http://rabbitmq:15672/api/definitions/$$RABBITMQ_VHOST" # gitleaks:allow (variáveis do .env local)
+        vhost=$$(printf %s "$$RABBITMQ_VHOST" | sed "s|%|%25|g; s|/|%2F|g")
+        curl -fsS --retry 10 --retry-delay 3 --retry-all-errors -u "$$RABBITMQ_USER:$$RABBITMQ_PASSWORD" -H "Content-Type: application/json" -X POST --data-binary @/videonet/definitions.json "http://rabbitmq:15672/api/definitions/$$vhost" # gitleaks:allow (variáveis do .env local)
         echo "Exchanges, filas e DLQs do RabbitMQ prontas."
 
   minio:
