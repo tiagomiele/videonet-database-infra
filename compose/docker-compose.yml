@@ -76,12 +76,13 @@ services:
     environment:
       RABBITMQ_USER: ${RABBITMQ_USER}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_VHOST: ${RABBITMQ_VHOST}
     volumes:
       - ../rabbitmq/definitions.json:/videonet/definitions.json:ro
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
-        curl -fsS --retry 10 --retry-delay 3 --retry-all-errors -u "$$RABBITMQ_USER:$$RABBITMQ_PASSWORD" -H "Content-Type: application/json" -X POST --data-binary @/videonet/definitions.json http://rabbitmq:15672/api/definitions # gitleaks:allow (variáveis do .env local)
+        curl -fsS --retry 10 --retry-delay 3 --retry-all-errors -u "$$RABBITMQ_USER:$$RABBITMQ_PASSWORD" -H "Content-Type: application/json" -X POST --data-binary @/videonet/definitions.json "http://rabbitmq:15672/api/definitions/$$RABBITMQ_VHOST" # gitleaks:allow (variáveis do .env local)
         echo "Exchanges, filas e DLQs do RabbitMQ prontas."
 
   minio:
@@ -112,7 +113,8 @@ services:
       minio:
         condition: service_healthy
     environment:
-      MC_HOST_local: http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_APP_ACCESS_KEY: ${MINIO_APP_ACCESS_KEY}
       MINIO_APP_SECRET_KEY: ${MINIO_APP_SECRET_KEY}
       MINIO_BUCKET_VIDEOS: ${MINIO_BUCKET_VIDEOS}
@@ -120,6 +122,7 @@ services:
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" > /dev/null
         mc mb --ignore-existing "local/$$MINIO_BUCKET_VIDEOS" "local/$$MINIO_BUCKET_ZIPS"
         mc admin user add local "$$MINIO_APP_ACCESS_KEY" "$$MINIO_APP_SECRET_KEY"
         mc admin policy attach local readwrite --user "$$MINIO_APP_ACCESS_KEY" || true
