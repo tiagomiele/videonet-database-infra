@@ -1,0 +1,160 @@
+name: videonet-infra
+
+x-padrao: &padrao
+  restart: unless-stopped
+  networks: [videonet]
+
+services:
+  postgres:
+    <<: *padrao
+    image: postgres:16.16-alpine
+    container_name: videonet-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      VIDEO_DB_PASSWORD: ${VIDEO_DB_PASSWORD}
+      PROCESSOR_DB_PASSWORD: ${PROCESSOR_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORTA:-5432}:5432"
+    volumes:
+      - postgres-dados:/var/lib/postgresql/data
+      - ../sql/00-init.sh:/docker-entrypoint-initdb.d/00-init.sh:ro
+      - ../sql/01-schemas.sql:/videonet/sql/01-schemas.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    <<: *padrao
+    image: redis:7.4.12-alpine
+    container_name: videonet-redis
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    ports:
+      - "127.0.0.1:${REDIS_PORTA:-6379}:6379"
+    volumes:
+      - redis-dados:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    <<: *padrao
+    image: ${RABBITMQ_IMAGEM:-rabbitmq:4.2.9-management-alpine}
+    container_name: videonet-rabbitmq
+    hostname: videonet-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORTA:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_PAINEL_PORTA:-15672}:15672"
+    volumes:
+      - rabbitmq-dados:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 18
+
+  rabbitmq-init:
+    image: curlimages/curl:8.23.0
+    container_name: videonet-rabbitmq-init
+    networks: [videonet]
+    restart: "no"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_VHOST: ${RABBITMQ_VHOST}
+    volumes:
+      - ../rabbitmq/definitions.json:/videonet/definitions.json:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        curl -fsS --retry 10 --retry-delay 3 --retry-all-errors -u "$$RABBITMQ_USER:$$RABBITMQ_PASSWORD" -H "Content-Type: application/json" -X POST --data-binary @/videonet/definitions.json "http://rabbitmq:15672/api/definitions/$$RABBITMQ_VHOST" # gitleaks:allow (variáveis do .env local)
+        echo "Exchanges, filas e DLQs do RabbitMQ prontas."
+
+  minio:
+    <<: *padrao
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    container_name: videonet-minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:${MINIO_PORTA:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORTA:-9001}:9001"
+    volumes:
+      - minio-dados:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio-init:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    container_name: videonet-minio-init
+    networks: [videonet]
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_APP_ACCESS_KEY: ${MINIO_APP_ACCESS_KEY}
+      MINIO_APP_SECRET_KEY: ${MINIO_APP_SECRET_KEY}
+      MINIO_BUCKET_VIDEOS: ${MINIO_BUCKET_VIDEOS}
+      MINIO_BUCKET_ZIPS: ${MINIO_BUCKET_ZIPS}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" > /dev/null
+        mc mb --ignore-existing "local/$$MINIO_BUCKET_VIDEOS" "local/$$MINIO_BUCKET_ZIPS"
+        mc admin user add local "$$MINIO_APP_ACCESS_KEY" "$$MINIO_APP_SECRET_KEY"
+        mc admin policy attach local readwrite --user "$$MINIO_APP_ACCESS_KEY" || true
+        echo "Buckets e usuário da aplicação prontos."
+
+  mailpit:
+    <<: *padrao
+    image: axllent/mailpit:v1.34.1
+    container_name: videonet-mailpit
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: 500
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORTA:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_WEB_PORTA:-8025}:8025"
+    volumes:
+      - mailpit-dados:/data
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+networks:
+  videonet:
+    name: videonet
+
+volumes:
+  postgres-dados:
+  redis-dados:
+  rabbitmq-dados:
+  minio-dados:
+  mailpit-dados:
