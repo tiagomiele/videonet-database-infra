@@ -1,13 +1,7 @@
 {
-  "vhosts": [
-    {
-      "name": "videonet"
-    }
-  ],
   "exchanges": [
     {
       "name": "videonet.dlx",
-      "vhost": "videonet",
       "type": "direct",
       "durable": true,
       "auto_delete": false,
@@ -16,7 +10,6 @@
     },
     {
       "name": "videonet.comandos",
-      "vhost": "videonet",
       "type": "direct",
       "durable": true,
       "auto_delete": false,
@@ -25,7 +18,6 @@
     },
     {
       "name": "videonet.eventos",
-      "vhost": "videonet",
       "type": "direct",
       "durable": true,
       "auto_delete": false,
@@ -34,7 +26,6 @@
     },
     {
       "name": "videonet.notificacoes",
-      "vhost": "videonet",
       "type": "direct",
       "durable": true,
       "auto_delete": false,
@@ -45,7 +36,6 @@
   "queues": [
     {
       "name": "video.processar",
-      "vhost": "videonet",
       "durable": true,
       "auto_delete": false,
       "arguments": {
@@ -56,7 +46,6 @@
     },
     {
       "name": "video.processar.dlq",
-      "vhost": "videonet",
       "durable": true,
       "auto_delete": false,
       "arguments": {
@@ -65,7 +54,6 @@
     },
     {
       "name": "video.eventos",
-      "vhost": "videonet",
       "durable": true,
       "auto_delete": false,
       "arguments": {
@@ -76,7 +64,6 @@
     },
     {
       "name": "video.eventos.dlq",
-      "vhost": "videonet",
       "durable": true,
       "auto_delete": false,
       "arguments": {
@@ -85,7 +72,6 @@
     },
     {
       "name": "video.notificacao",
-      "vhost": "videonet",
       "durable": true,
       "auto_delete": false,
       "arguments": {
@@ -96,7 +82,6 @@
     },
     {
       "name": "video.notificacao.dlq",
-      "vhost": "videonet",
       "durable": true,
       "auto_delete": false,
       "arguments": {
@@ -107,7 +92,6 @@
   "bindings": [
     {
       "source": "videonet.comandos",
-      "vhost": "videonet",
       "destination": "video.processar",
       "destination_type": "queue",
       "routing_key": "video.processar",
@@ -115,7 +99,6 @@
     },
     {
       "source": "videonet.dlx",
-      "vhost": "videonet",
       "destination": "video.processar.dlq",
       "destination_type": "queue",
       "routing_key": "video.processar.dlq",
@@ -123,7 +106,6 @@
     },
     {
       "source": "videonet.eventos",
-      "vhost": "videonet",
       "destination": "video.eventos",
       "destination_type": "queue",
       "routing_key": "video.eventos",
@@ -131,7 +113,6 @@
     },
     {
       "source": "videonet.dlx",
-      "vhost": "videonet",
       "destination": "video.eventos.dlq",
       "destination_type": "queue",
       "routing_key": "video.eventos.dlq",
@@ -139,7 +120,6 @@
     },
     {
       "source": "videonet.notificacoes",
-      "vhost": "videonet",
       "destination": "video.notificacao",
       "destination_type": "queue",
       "routing_key": "video.notificacao",
@@ -147,7 +127,6 @@
     },
     {
       "source": "videonet.dlx",
-      "vhost": "videonet",
       "destination": "video.notificacao.dlq",
       "destination_type": "queue",
       "routing_key": "video.notificacao.dlq",
