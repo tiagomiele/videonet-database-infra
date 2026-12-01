@@ -34,7 +34,11 @@ function Read-ArquivoEnv {
         $texto = $linha.Trim()
         if ($texto -eq '' -or $texto.StartsWith('#') -or -not $texto.Contains('=')) { continue }
         $partes = $texto.Split('=', 2)
-        $valores[$partes[0].Trim()] = $partes[1].Trim()
+        $valor = $partes[1].Trim()
+        if ($valor.Length -ge 2 -and ($valor[0] -eq '"' -or $valor[0] -eq "'") -and $valor[-1] -eq $valor[0]) {
+            $valor = $valor.Substring(1, $valor.Length - 2)
+        }
+        $valores[$partes[0].Trim()] = $valor
     }
     return $valores
 }

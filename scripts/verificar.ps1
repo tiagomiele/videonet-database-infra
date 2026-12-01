@@ -73,7 +73,7 @@ Test-Item 'RabbitMQ: filas e DLQs' {
 }
 
 Test-Item 'MinIO: buckets' {
-    $lista = Invoke-Docker exec -e "MC_HOST_local=http://$($cfg.MINIO_APP_ACCESS_KEY):$($cfg.MINIO_APP_SECRET_KEY)@localhost:9000" videonet-minio mc ls local
+    $lista = Invoke-Docker exec -e "APP_USER=$($cfg.MINIO_APP_ACCESS_KEY)" -e "APP_SENHA=$($cfg.MINIO_APP_SECRET_KEY)" videonet-minio sh -c 'mc alias set app http://localhost:9000 "$APP_USER" "$APP_SENHA" > /dev/null && mc ls app'
     foreach ($bucket in $cfg.MINIO_BUCKET_VIDEOS, $cfg.MINIO_BUCKET_ZIPS) {
         if ($lista -notmatch [regex]::Escape("$bucket/")) { throw "bucket '$bucket' não encontrado com o usuário da aplicação" }
     }
