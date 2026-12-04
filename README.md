@@ -2,6 +2,8 @@
 
 Infraestrutura de dados local da solução VideoNet: PostgreSQL, Redis, RabbitMQ, MinIO e Mailpit, com os scripts de criação do banco, filas e buckets. Faz parte da solução **VideoNet** (Hackathon Fase 5 - SOAT/FIAP).
 
+> **Documentação central da solução:** [README do videonet-video-service](https://github.com/tiagomiele/videonet-video-service#readme) (arquitetura, Saga, execução e AWS futura) e [requisitos com evidências](https://github.com/tiagomiele/videonet-video-service/blob/main/README-requisitos-obrigatorios-fase5.md).
+
 Tudo roda na máquina local com Docker; não há provisionamento em nuvem. Cada componente local tem um equivalente gerenciado documentado para uma futura implantação na AWS.
 
 ## O que este repositório entrega
